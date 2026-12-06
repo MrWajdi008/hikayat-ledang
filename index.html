@@ -274,6 +274,13 @@ h1{font-size:30px;letter-spacing:.5px;text-shadow:0 2px 12px #000}
 .fi-grid div{background:#ffffff0b;border:1px solid #ffffff14;border-radius:10px;padding:7px 2px;text-align:center}
 .fi-grid b{display:block;font-size:17px;color:#f1eaff}.fi-grid small{display:block;color:var(--dim);font-size:10.5px;line-height:1.2}
 .intent .parry{font-size:10px;color:#7cc8ff;font-weight:600}
+
+.tag.ilmu{background:#c9a8ff22;color:#c9a8ff;margin-left:4px}
+.abt.mods{color:#ff9a6a}
+.autob{display:block;width:100%;margin:6px 0 2px;padding:9px;border-radius:12px;border:1px dashed #7cc8ff88;background:#7cc8ff12;color:#bfe3ff;font:600 13.5px/1.2 inherit}
+.autob.on{border-style:solid;background:#7cc8ff2a;color:#fff;animation:autop 1.6s ease-in-out infinite}
+@keyframes autop{50%{box-shadow:0 0 14px #7cc8ff55}}
+.sl.reso{color:#e8c98a}.sl.reso span{color:var(--dim);font-size:12px}.sl.reso span.pos{color:#4fc36b}
 </style>
 </head>
 <body>
@@ -1477,9 +1484,9 @@ const actOf=f=>Math.min(3,Math.floor((f-1)/5));
 
 /* ===== ALTAR ===== */
 const PERKS=[
- {k:'might',n:'Might',d:'+1 ATK',max:15,c:8},{k:'guard',n:'Stoneskin',d:'+1 DEF',max:15,c:8},
- {k:'vit',n:'Vitality',d:'+8 Max HP',max:15,c:8},{k:'mana',n:'Wellspring',d:'+8 Max Mana',max:10,c:8},
- {k:'crit',n:'Keen Eye',d:'+1% Crit',max:10,c:10},{k:'wis',n:'Wisdom',d:'+10% XP',max:5,c:15},
+ {k:'might',n:'Might',d:'+1 ATK',max:0,ret:15,c:8},{k:'guard',n:'Stoneskin',d:'+1 DEF',max:0,ret:15,c:8},
+ {k:'vit',n:'Vitality',d:'+8 Max HP',max:0,ret:15,c:8},{k:'mana',n:'Wellspring',d:'+8 Max Mana',max:0,ret:10,c:8},
+ {k:'crit',n:'Keen Eye',d:'+1% Crit',max:0,ret:10,c:10},{k:'wis',n:'Wisdom',d:'+10% XP',max:5,c:15},
  {k:'alch',n:'Alchemist',d:'+1 starting potion',max:3,c:20},{k:'keys',n:'Keymaster',d:'+1 starting key',max:2,c:25},
  {k:'fort',n:'Inheritance',d:'+30 starting gold',max:5,c:10},{k:'haggle',n:'Silver Tongue',d:'−6% merchant prices',max:5,c:15},
  {k:'seek',n:'Sigil Seeker',d:'+1% Slot Sigil drop chance',max:5,c:25},{k:'tuah',n:'Bertuah',d:'+1 Tuah (luck)',max:5,c:15}];
@@ -1502,7 +1509,7 @@ const defMeta=()=>({hd:0,perks:Object.fromEntries(PERKS.map(p=>[p.k,0])),best:0,
 let meta=defMeta(),run=null,scene='menu',C=null,EV=null,RW=null,EVQ=[],PH=0,lastT=0,OVER=null,SHOP=null,ACTC=null,BCH=null,ENDC=null,PRO=0;
 function mergeMeta(m){const d=defMeta();m=m||{};const o={...d,...m,perks:{...d.perks},seen:{...(m.seen||{})},fate:{...(m.fate||{})},heroDeaths:{...(m.heroDeaths||{})},doors:{...(m.doors||{})},allies:{...(m.allies||{})},heroes:{bkampung:1,...(m.heroes||{})},forms:{...(m.forms||{})},st:{...(m.st||{})},seenMon:{...(m.seenMon||{})},killMon:{...(m.killMon||{})},short:{...(m.short||{})},mast:{...(m.mast||{})},alt:{...(m.alt||{})},daily:{...(m.daily||{})},bossWins:{...(m.bossWins||{})},ghost:m.ghost||null};
   for(const k in d.perks)if(m.perks&&m.perks[k])o.perks[k]=Math.min(m.perks[k],PERKS.find(p=>p.k===k).max);
-  if(o.hd==null||isNaN(o.hd))o.hd=0;if(m.orbs!=null&&!m.hd)o.hd=m.orbs;if(m.shards!=null&&!m.hd&&!m.orbs)o.hd=m.shards;
+  if(o.hd==null||isNaN(o.hd))o.hd=0;if(!m.ilmuRef){let r=0;for(const p of PERKS)if(p.ret&&m.perks&&m.perks[p.k])for(let l=0;l<Math.min(m.perks[p.k],p.ret);l++)r+=Math.round(p.c*(1+l*.8));o.hd+=r;o.ilmuRef=1;o.ilmuRefAmt=r}if(m.orbs!=null&&!m.hd)o.hd=m.orbs;if(m.shards!=null&&!m.hd&&!m.orbs)o.hd=m.shards;
   for(const k of['orbs','shards','unlocked'])delete o[k];o.pages=[...(m.pages||[])];o.endings=[...(m.endings||[])];return migrateMeta(o)}
 const OLDLINE={pakmat:'bkampung',wira:'bsilat',wafiq:'bpelabuhan',warith:'bbomoh'};
 function migrateMeta(m){if((m.v||0)>=12)return m;
@@ -1580,7 +1587,8 @@ const score=it=>{if(!it)return 0;const s=it.st;return(s.atk||0)*2+(s.def||0)*2+(
 const fmtStats=st=>Object.keys(AFF).filter(k=>st[k]).map(k=>`+${st[k]} ${AFF[k].l}`).join(' · ');
 const disc=()=>(run&&hasR('jade')?.9:1)*(run&&(run.heat||0)>=6?1.3:1)*(1-PK().haggle*.06)*(run&&hasT('haggle')?.8:1)*(run&&hasT('envoy')?.85:1);
 function skillOf(it){if(!it)return null;if(it.myth){const m=MYTH.find(x=>x.id===it.myth);return m&&m.slot===it.slot?{...m.sk,ri:5,id:m.id,tp:it.tp||0}:null}
-  if(it.slot!=='weapon'&&it.slot!=='mustika')return null;const b=SK[it.type];return b?{...b,ri:it.ri,id:it.type,tp:it.tp||0}:null}
+  if(it.slot!=='weapon'&&it.slot!=='mustika')return null;const b=SK[it.type];return b?skCheap({...b,ri:it.ri,id:it.type,tp:it.tp||0}):null}
+function skCheap(k){if(k&&run&&reso().china>=2)k.cost=Math.max(1,Math.round(k.cost*.85));return k}
 const skillTxt=sk=>`<b>${sk.n}</b> · ${sk.cost} MP · ${sk.d}${sk.ri?` <span style="color:${RAR[sk.ri].hex}">(+${sk.ri*12}% power)</span>`:''}`;
 const fxList=()=>run.slots.map(k=>run.eq[k]).filter(i=>i&&i.myth&&MYTH.find(m=>m.id===i.myth)).map(i=>MYTH.find(m=>m.id===i.myth).fx);
 const hasFx=f=>fxList().includes(f);
@@ -1589,7 +1597,7 @@ const hasFx=f=>fxList().includes(f);
 const CURSES={brittle:{n:'Brittle',d:'−25% DEF'},withered:{n:'Withered',d:'−15% Max HP'},drained:{n:'Drained',d:'Mana regen halved'},hunted:{n:'Hunted',d:'Enemies deal +15% damage'}};
 const cursed=k=>run&&run.curse&&run.curse.k===k&&run.curse.floor===run.floor;
 function stats(){const s={hp:run.base.hp,atk:run.base.atk,def:run.base.def,crit:run.base.crit,mana:run.base.mana,dodge:run.base.dodge,ls:0,skill:0,luck:0,gold:run.goldBonus||0};
-  for(const k of run.slots){const it=run.eq[k];if(it)for(const a in it.st)s[a]=(s[a]||0)+it.st[a]}
+  for(const k of run.slots){const it=run.eq[k];if(it)for(const a in it.st)s[a]=(s[a]||0)+it.st[a]}{const Rz=reso();if(Rz.malay>=2)s.luck=(s.luck||0)+3;if(Rz.japan>=2)s.crit+=5;if(Rz.india>=2)s.ls+=3;if(Rz.thai>=2)s.dodge+=5}
   const fx=fxList();if(fx.includes('crit10'))s.crit+=10;if(fx.includes('dodge10'))s.dodge+=10;if(fx.includes('ls8'))s.ls+=8;if(fx.includes('skill20'))s.skill+=20;
   const am=1+(hasT('defiant')?.15:0)+(hasT('musha')?.1:0)+(hasT('laksamana')?.1:0)-(hasT('weak')?.15:0),dm=1+(hasT('laksamana')?.1:0)+(hasT('iron')?.15:0)+(hasT('stone')?.2:0)-(hasT('weak')?.15:0);
   const hm=1+(hasT('stout')?.15:0)-(hasT('frail10')?.1:0)-(hasT('frail15')?.15:0)-(hasT('frail20')?.2:0)-(hasT('frail40')?.4:0),pm=hasT('palapa')?1+.08*(run.bosses||0):1;
@@ -1750,15 +1758,15 @@ const actPool=f=>{const a=ACTS[actOf(f)].mons,fi=(f-1)%5;return a.slice(0,Math.m
 function makeFoes(kind){const f=run.floor,pool=actPool(f);
   if(kind==='m1')return[enemy(pick(pool),f,'monster')];
   if(kind==='m2')return[enemy(pick(pool),f,'monster',.68,.68,1,.75),enemy(pick(pool),f,'monster',.68,.68,1,.75)];
-  if(kind==='elite')return[0,1].map(()=>{const m=pick(pool),e=enemy(m,f,'elite',1.25,.95,1.15,1.6);e.n=pick(['Savage','Ancient','Dread','Frenzied'])+' '+m.n;return e});
-  if(kind==='forbidden')return[0,1].map(()=>{const m=pick(pool),e=enemy(m,f,'elite',1.5,1.15,1.2,2);e.n='Cursed '+m.n;return e});
-  if(kind==='gate')return[0,1].map(()=>{const m=pick(pool),e=enemy(m,f,'elite',1.68,1.0,1.2,1.8);e.n='Warden '+m.n;return e});
+  if(kind==='elite')return[0,1].map(()=>{const m=pick(pool),e=enemy(m,f,'elite',1.25,.95,1.15,1.6);e.n=pick(['Savage','Ancient','Dread','Feral'])+' '+m.n;if(f>=3)addMods(e,1);return e});
+  if(kind==='forbidden')return[0,1].map(()=>{const m=pick(pool),e=enemy(m,f,'elite',1.5,1.15,1.2,2);e.n='Cursed '+m.n;addMods(e,2);return e});
+  if(kind==='gate')return[0,1].map(()=>{const m=pick(pool),e=enemy(m,f,'elite',1.68,1.0,1.2,1.8);e.n='Warden '+m.n;if(f>=6)addMods(e,f>=16?2:1);return e});
   if(kind==='boss'){const B=bossOf(actOf(f)),nm=!run.daily&&B.id!=='bersiong'&&(meta.bossWins[B.id]||0)>=3,NM=e=>{e.nm=1;e.n='Nightmare '+e.n;e.hp=e.max=Math.round(e.max*1.25);e.atk=+(e.atk*1.15).toFixed(1);return e};
     if(B.id==='bersiong'){const e=enemy({n:B.n,g:B.g,hp:1,atk:1,def:1},f,'final',7.8,1.55,1.35,12);e.bid=B.id;e.ab='fang';e.max=e.hp=Math.round(e.hp*(1-.12*run.spared.length));return[e]}
     if(B.id==='orochi'){const body=enemy({n:'Yamata no Orochi',g:'orochi',hp:1,atk:1,def:1,guard:30},f,'boss',3.4,1.15,1.3,6);body.bid='orochi';body.body=1;body.ab='body';if(nm)NM(body);
       return[body,...(nm?[0,1,2]:[0,1]).map(()=>{const h=enemy({n:'Serpent Head',g:'serpenthead',hp:1,atk:1,def:.8,heavy:30},f,'monster',.85,.8,1,.4);h.head=1;h.ab='venom';return h})]}
-    if(B.id==='maenak'){const e=enemy({n:B.n,g:B.g,hp:1,atk:1,def:1},f,'boss',4.2,1.45,1.15,6);e.bid='maenak';e.ab='longarm';if(nm)NM(e);const d=enemy({n:'Dang, the Ghost Child',g:'dang',hp:1,atk:1,def:.6},f,'monster',.6,.45,1,.5);d.dang=1;return[e,d]}
-    const e=enemy({n:B.n,g:B.g,hp:1,atk:1,def:1},f,'boss',B.id==='yukionna'?4.4:4.6,B.id==='yukionna'?1.4:1.45,1.2,6);e.bid=B.id;e.ab={rangda:'summon',ravana:'regrow',kebayan:'demand',yukionna:'frost'}[B.id]||null;if(nm)NM(e);return[e]}}
+    if(B.id==='maenak'){const e=enemy({n:B.n,g:B.g,hp:1,atk:1,def:1},f,'boss',3.8,1.45,1.15,6);e.bid='maenak';e.ab='longarm';if(nm)NM(e);const d=enemy({n:'Dang, the Ghost Child',g:'dang',hp:1,atk:1,def:.6},f,'monster',.6,.45,1,.5);d.dang=1;return[e,d]}
+    const e=enemy({n:B.n,g:B.g,hp:1,atk:1,def:1},f,'boss',B.id==='yukionna'?4.0:(B.id==='rangda'||B.id==='kebayan')?3.4:4.1,B.id==='yukionna'?1.4:(B.id==='rangda'||B.id==='kebayan')?1.15:1.45,1.2,6);e.bid=B.id;e.ab={rangda:'summon',ravana:'regrow',kebayan:'demand',yukionna:'frost'}[B.id]||null;if(nm)NM(e);return[e]}}
 const dmgCalc=(atk,def)=>Math.max(1,Math.round(atk*(.85+Math.random()*.3)*20/(20+def)));
 const avgDmg=(atk,def)=>Math.max(1,Math.round(atk*20/(20+def)));
 function difficulty(foes){const s=stats();let taken=0,turns=0;for(const e of foes){const t=Math.ceil(e.hp/avgDmg(s.atk,e.def));turns+=t}
@@ -1820,9 +1828,9 @@ const alive=()=>C.foes.filter(f=>f.hp>0);
 const tgtFoe=()=>{let t=C.foes[C.tgt];if(!t||t.hp<=0){C.tgt=C.foes.findIndex(f=>f.hp>0);t=C.foes[C.tgt]}return t};
 function startCombat(foes,intro,src){
   if(run.ambush>0&&foes.every(f=>f.kind!=='boss'&&f.kind!=='final')){foes.forEach(e=>{e.hp=e.max=Math.round(e.max*1.25);e.atk=+(e.atk*1.25).toFixed(1)});run.ambush--;intro=(intro?intro+'<br>':'')+'Drawn by the smoke, they arrive <b>enraged</b>!'}
-  C={foes,tgt:0,src,log:[intro||(foes.length>1?`<b>${foes[0].n}</b> and <b>${foes[1].n}</b> attack!`:`A <b>${foes[0].n}</b> appears!`)],shield:0,rage:0,evade:false,counter:0,used:{},charm:!!run.charm,shiki:hasT('shiki'),fc:hasT('firstcrit'),amok:0,fresh:1,pot:0,daze:0,blind:0,web:0,weak:0,dot:null,hpCut:0,round:0,td:{}};
-  {const s0=stats();foes.forEach(e=>{if(e.ab==='mirror')e.atk=Math.max(e.atk,+(s0.atk*.9).toFixed(1))});const seenAb=new Set();foes.forEach(e=>{if(e.ab&&AB[e.ab]&&!seenAb.has(e.ab)){seenAb.add(e.ab);C.log.push(`<span class="abl">${AB[e.ab].t}: ${e.n} ${AB[e.ab].d}</span>`)}})}
-  foes.forEach(e=>{e.disp=e.hp;const b=e.base||e.n;meta.seenMon[b]=(meta.seenMon[b]||0)+1});if(hasT('tamingsari'))C.shield=Math.round(stats().hp*.2);if(hasB('mazu_ward'))C.shield=Math.max(C.shield,Math.round(stats().hp*.25));
+  C={foes,tgt:0,src,log:[intro||(foes.length>1?`<b>${foes[0].n}</b> and <b>${foes[1].n}</b> attack!`:`A <b>${foes[0].n}</b> appears!`)],shield:0,rage:0,evade:false,counter:0,used:{},charm:!!run.charm,shiki:hasT('shiki'),fc:hasT('firstcrit')||reso().japan>=4,amok:0,fresh:1,pot:0,daze:0,blind:0,web:0,weak:0,dot:null,hpCut:0,round:0,td:{}};
+  {let i2=0,i3=[];foes.forEach(e=>{if(e.kind==='boss'||e.kind==='final'||e.ghost)return;const b=e.base||e.n,r=ilmuR(b);e.ilmu=r;if(r>=2&&e.ab){e.ab0=e.ab;e.ab=null;i2++}if(r>=3){e.stunned=true;if(!i3.includes(b))i3.push(b)}});if(i2)C.log.push(`<span style="color:#c9a8ff">📜 Ilmu: you know their tricks — ${i2>1?'their abilities fail':'its ability fails'}.</span>`);i3.forEach(b=>C.log.push(`<span style="color:#ffd24a">📜 ${ILMU[b]||'You know its taboo.'}</span>`))}{const s0=stats();foes.forEach(e=>{if(e.ab==='mirror')e.atk=Math.max(e.atk,+(s0.atk*.9).toFixed(1))});const seenAb=new Set();foes.forEach(e=>{if(e.ab&&AB[e.ab]&&!seenAb.has(e.ab)){seenAb.add(e.ab);C.log.push(`<span class="abl">${AB[e.ab].t}: ${e.n} ${AB[e.ab].d}</span>`)}})}
+  foes.forEach(e=>{e.disp=e.hp;const b=e.base||e.n;meta.seenMon[b]=(meta.seenMon[b]||0)+1});{const ms=[...new Set(foes.flatMap(e=>e.mods||[]))];if(ms.length)C.log.push(`<span class="abl" style="color:#ff9a6a">${ms.map(m=>MODS[m].i+' '+MODS[m].n).join(' · ')} — tap a foe for details.</span>`)}if(hasT('tamingsari'))C.shield=Math.round(stats().hp*.2);if(hasB('mazu_ward'))C.shield=Math.max(C.shield,Math.round(stats().hp*.25));
   if(hasB('duo_raijin_mazu')){foes.forEach(e=>{const d=Math.round(e.max*.1);e.hp=Math.max(1,e.hp-d);e.disp=e.hp;if(e.kind!=='boss'&&e.kind!=='final')e.stunned=true});C.log.push('🌀 A typhoon tears through the room — every foe is battered.')}
   if(run.charm){run.charm=0;C.log.push('🌿 The Bomoh’s charm burns warm on your wrist.')}
   if(hasR('gong'))run.mana=Math.min(stats().mana,run.mana+12);
@@ -1832,7 +1840,7 @@ function startCombat(foes,intro,src){
     else if(r<.75){run.mana=s1.mana;C.log.push('💭 Mat Jenin dreams of a hundred goats. <b class="pos">Mana full.</b>')}
     else if(r<.9){C.log.push('💭 Mat Jenin dreams of nothing in particular.')}
     else{const l=Math.round(s1.hp*.12);run.hp=Math.max(1,run.hp-l);C.log.push('💭 Mat Jenin dreams too hard — and falls from the coconut tree. <b class="neg">−'+l+' HP.</b>')}}
-  foes.forEach(rollIntent);scene='combat';
+  foes.forEach(rollIntent);scene='combat';C.easy=!foes.some(f=>f.kind==='boss'||f.kind==='final')&&src!=='gate'&&difficulty(foes)[0]==='Easy';
   const big=foes.find(f=>f.kind==='boss'||f.kind==='final');
   if(big)SND.music('boss');
   if(big&&!FX.FAST){C.lock=1;render();const d=document.createElement('div');d.className='banner title';d.innerHTML=`<div class="bk">${big.kind==='final'?'THE FANGED KING':'ACT BOSS'}</div><div class="bt">${big.n.toUpperCase()}</div>`;document.body.appendChild(d);
@@ -1868,9 +1876,51 @@ function foeInfo(i){const e=C&&C.foes[i];if(!e)return;const s=stats(),B=BEAST.fi
   ${Ab?`<div class="sl skl"><b>${Ab.t}</b> — ${e.n} ${Ab.d}</div>`:''}
   <div class="sl"><b>Next:</b> ${e.hp>0?intentHtml(e):'☠️ Dead'}</div>
   <div class="sl" style="color:var(--dim)">Habits: 🗡️ Attack ${pc(58)} · 🔺 Heavy ${pc(e.heavyW||0)} · 🛡️ Guard ${pc(gw)}${sw?` · ${Ab.t} ${pc(sw)}`:''}</div>
-  ${st.length?`<div class="sl">${st.join('<br>')}</div>`:''}
+  ${e.mods&&e.mods.length?`<div class="sl" style="color:#ff9a6a">${e.mods.map(m=>`${MODS[m].i} <b>${MODS[m].n}</b> — ${MODS[m].d}`).join('<br>')}</div>`:''}${e.kind!=='boss'&&e.kind!=='final'?(()=>{const b=e.base||e.n,r=ilmuR(b),k=ilmuK(b);return`<div class="sl" style="color:#c9a8ff">📜 <b>Ilmu ${r}/3</b>${r?' · '+ILMU_N[r]:''} — slain ${k}×${r<3?` · next rank at ${ILMU_T[r]}`:''}<br><span style="color:var(--dim)">I: +10% damage dealt, −10% taken · II: its ability fails${e.ab0&&AB[e.ab0]?` (${AB[e.ab0].t})`:''} · III: it loses its first turn</span></div>`})():''}${st.length?`<div class="sl">${st.join('<br>')}</div>`:''}
   <div class="sl" style="color:#7cc8ff">Tip: Defend against a 🔺 Heavy to <b>parry</b> — no damage, and it is exposed. Don’t waste big hits into 🛡️ Guard.</div>
   <div class="btns">${e.hp>0&&C.foes.length>1&&C.tgt!==i?`<button class="primary" data-a="ftgt" data-id="${i}">🎯 Target</button>`:''}<button data-a="close">Close</button></div>`)}
+const ILMU_T=[8,25,60],ILMU_N=['','Kenal','Faham','Tahu Pantang'];
+const ILMU={Toyol:'You scatter marbles by the door. The Toyol cannot help itself — it stops to play.',
+ Pocong:'You loosen the knots of its shroud. For a moment, the Pocong forgets to fight.',
+ Penanggal:'You strew thorny mengkuang leaves. Its trailing entrails snag fast.',
+ Pontianak:'Frangipani on the air — you are ready, iron nail in hand. She falters.',
+ Genderuwo:'It calls to you in a loved one’s voice. You know the trick, and do not turn.',
+ Leyak:'You know the Leyak’s path through the dark, and meet it there.',
+ 'Phi Pop':'You chant the words that drive a Phi Pop from its host. It writhes.',
+ Krasue:'Thorny branches hang at the eaves. The Krasue’s dangling organs catch.',
+ Vetala:'You answer its riddle before it finishes asking. The Vetala flees into its corpse.',
+ Rakshasa:'You see through the shape it wears.',
+ Pishacha:'You carry fire into the dark, as the old texts advise.',
+ Jiangshi:'You hold your breath. The Jiangshi cannot find you.',
+ Kappa:'You bow. The Kappa bows back — and spills the water from its dish.',
+ 'Huli Jing':'You look for the tails beneath the silk — and find them.',
+ 'Jorōgumo':'You know the waterfall’s song is a lure, and step around the silk.',
+ Oni:'You hurl a fistful of roasted beans — “Oni wa soto!”',
+ Gashadokuro:'You hear its teeth first, as the tales warn, and are ready.',
+ 'Serpent Head':'You strike where the neck meets the coils.',
+ 'Bunian Shade':'You refuse to follow it. The hidden folk lose their hold on you.',
+ 'Hantu Raya':'You speak its master’s name aloud. The bound spirit hesitates.',
+ Garuda:'You bow as one bows to Vishnu’s mount. The twisted Garuda remembers, briefly.',
+ Naga:'You speak the name of Tasik Chini’s guardian. The Naga pauses.',
+ Nian:'Firecrackers and red banners! The Nian flinches from the noise.'};
+function ilmuK(n){return(meta.killMon||{})[n]||0}
+function ilmuR(n){if(run&&run.daily)return 0;const k=ilmuK(n);return k>=ILMU_T[2]?3:k>=ILMU_T[1]?2:k>=ILMU_T[0]?1:0}
+const MODS={vampiric:{i:'🩸',n:'Vampiric',d:'heals for 30% of the damage it deals.'},thorned:{i:'🌵',n:'Thorned',d:'your physical blows cost you 15% of the damage dealt.'},
+ berserk:{i:'🔥',n:'Berserk',d:'+35% ATK below half HP.'},armoured:{i:'🪨',n:'Armoured',d:'+60% DEF.'},regen:{i:'💧',n:'Regenerating',d:'heals 5% max HP every turn.'}};
+const hasMod=(e,m)=>!!(e&&e.mods&&e.mods.includes(m));
+function addMods(e,n){const ks=Object.keys(MODS);e.mods=[];while(e.mods.length<n){const k=pick(ks);if(!e.mods.includes(k))e.mods.push(k)}if(hasMod(e,'armoured'))e.def=+(e.def*1.6).toFixed(1);return e}
+const RESO={malay:{i:'🌺',two:'+3 Tuah',four:'A parry strikes back at full ATK'},japan:{i:'🌸',two:'+5% Crit',four:'Your first hit each fight always crits'},
+ china:{i:'🏮',two:'Skills cost 15% less mana',four:'Every skill heals 4% max HP'},india:{i:'🪷',two:'+3% Lifesteal',four:'Critical hits expose the foe'},
+ thai:{i:'🐘',two:'+5% Dodge',four:'Dodging a blow counters for 0.6× ATK'}};
+function reso(){const o={malay:0,japan:0,china:0,india:0,thai:0};if(!run||!run.eq)return o;for(const k of run.slots){const it=run.eq[k];if(it&&!it.myth&&it.c&&o[it.c]!=null)o[it.c]++}return o}
+function autoPick(){if(C.frozen)return'thaw';const al=alive(),s=stats();
+  if(C.daze<=0&&al.some(f=>f.intent==='heavy'&&!f.stunned))return'defend';
+  for(const [slot,a] of [['weapon','sk1'],['mustika','sk2']]){const sk=skillOf(run.eq[slot]);if(sk&&!sk.heal&&C.daze<=0&&run.mana>=sk.cost)return a}
+  return'attack'}
+function autoTick(){if(scene!=='combat'||!C||!C.auto)return;
+  if(!C.lock){if(run.hp<stats().hp*.4){C.auto=0;clog('<b style="color:#ffd24a">⏸ Auto stopped — your HP is low. Your move.</b>');render();return}
+    const r0=C.round;pAct(autoPick());if(C&&C.round===r0&&scene==='combat')pAct('attack')}
+  setTimeout(autoTick,FX.FAST?5:380)}
 function clog(h){C.log.push(h);if(C.log.length>12)C.log.shift()}
 function q(d,fn){EVQ.push({d,fn})}
 function pop(who,t,c,d){q(d==null?PH:d,()=>popNow(who,t,c))}
@@ -1888,16 +1938,16 @@ function hitFoe(e,atk,mult,o={}){
   if(e.ab==='hop'&&!o.magic&&Math.random()<.35){clog(`The ${e.n} hops aside.`);return missFx(e,'Miss')}
   if(C.blind>0&&!o.magic&&Math.random()<.5){clog('Blinded — you swing at nothing.');return missFx(e,'Miss')}
   let d=dmgCalc(atk*mult,o.noDef?0:o.halfDef?e.def/2:e.def);
-  let crit=((o.crit||C.fc)&&!o.noCrit&&Math.random()*100<s.crit)||(C.fc&&!o.noCrit&&!o.chain);if(!o.chain)C.fc=false;if(crit){d=Math.round(d*(hasB('kali_tandava')?2.5:2));if(hasT('panah'))run.mana=Math.min(s.mana,run.mana+4)}
+  let crit=((o.crit||C.fc)&&!o.noCrit&&Math.random()*100<s.crit)||(C.fc&&!o.noCrit&&!o.chain);if(!o.chain)C.fc=false;if(crit){d=Math.round(d*(hasB('kali_tandava')?2.5:2));if(reso().india>=4)e.mark=Math.max(e.mark||0,2);if(hasT('panah'))run.mana=Math.min(s.mana,run.mana+4)}
   if(hasT('whiteblood')&&run.hp<s.hp*.3)d=Math.round(d*1.5);if(hasR('mask')&&run.hp<s.hp*.5)d=Math.round(d*1.15);if(hasR('sheath')&&!C.sheathUsed){C.sheathUsed=1;d=Math.round(d*1.25)}
   if(e.intent==='guard'&&!o.pierce&&!e.stunned)d=Math.max(1,Math.round(d/2));
-  if(e.mark>0)d=Math.round(d*1.5);if((e.kind==='boss'||e.kind==='final')&&hasFx('bossbane'))d=Math.round(d*1.25);
+  if(e.mark>0)d=Math.round(d*1.5);if(e.ilmu)d=Math.round(d*1.1);if((e.kind==='boss'||e.kind==='final')&&hasFx('bossbane'))d=Math.round(d*1.25);
   if(e.ab==='shroud'&&o.skill)d=Math.max(1,Math.round(d*.6));
   if(e.ab==='roar'&&o.magic)d=Math.round(d*1.75);
   if(e.bid==='rangda'&&C.foes.some(f=>f.leyak&&f.hp>0))d=Math.max(1,Math.round(d*.5));
   if(e.bid==='maenak'&&C.foes.some(f=>f.dang&&f.hp>0))d=Math.max(1,Math.round(d*.5));
   if(dm('glass'))d=Math.round(d*1.25);let exec=false;if(e.kind!=='boss'&&e.kind!=='final'&&hasFx('execute')&&Math.random()<.06){d=e.hp;exec=true}
-  e.hp-=d;const idx=C.foes.indexOf(e),sel='#f'+idx,v=o.vfx;C.td[idx]=(C.td[idx]||0)+d;
+  e.hp-=d;if(d>0&&hasMod(e,'thorned')&&!o.magic&&run.hp>1){const th=Math.max(1,Math.round(d*.15));run.hp=Math.max(1,run.hp-th);pop('p','🌵−'+th,'#c8a860',PH+80)}const idx=C.foes.indexOf(e),sel='#f'+idx,v=o.vfx;C.td[idx]=(C.td[idx]||0)+d;
   const S=RS();S.dealt+=d;S.max=Math.max(S.max,d);
   if(e.hp<=0&&e.ab==='undying'&&!e.rose){e.rose=1;e.hp=Math.round(e.max*.3);clog(`<b>The ${e.n} rises again!</b>`);pop('f'+idx,'RISES','#c9b6ff',PH+400)}
   const after=Math.max(0,e.hp);q(PH+40,()=>updFoe(idx,after));
@@ -1917,7 +1967,7 @@ function hitFoe(e,atk,mult,o={}){
   if(s.ls&&!o.magic){const h=Math.floor(d*s.ls/100);if(h>0)run.hp=Math.min(s.hp,run.hp+h)}return d}
 function useSkill(slot){
   const it=run.eq[slot],sk=skillOf(it),free=!!sk&&hasT('bintang')&&!C.star;if(!sk||(!free&&run.mana<sk.cost))return false;if(sk.heal&&(hasT('noheal')||(C.used[slot]||0)>=(hasT('heal2')?2:1)))return false;if(sk.heal)C.used[slot]=(C.used[slot]||0)+1;
-  if(free){C.star=1;C.log.push('✨ The stars align — <b>no mana spent</b>.')}return castSk(free?{...sk,cost:0}:sk)}
+  if(free){C.star=1;C.log.push('✨ The stars align — <b>no mana spent</b>.')}const ok=castSk(free?{...sk,cost:0}:sk);if(ok!==false&&reso().china>=4&&run.hp>0){const s2=stats(),h=Math.round(s2.hp*.04);run.hp=Math.min(s2.hp,run.hp+h);pop('p','+'+h,'#4fc36b')}return ok}
 function castSk(sk){
   const s=stats();run.mana-=sk.cost;
   RS().sk++;const pw=(1+sk.ri*.12)*(1+.08*(sk.tp||0))*(1+s.skill/100)*(sk.magic?(H().magic||1):1);
@@ -1973,7 +2023,7 @@ function pAct(a){
   if(C.daze>0&&(a==='defend'||a==='sk1'||a==='sk2'||a==='jurus'))return;if(a==='jurus'&&(!jurusOf()||C.jurus))return;if(C.web>0&&a==='flee')return;C.td={};C.round++;
   {const K=C.foes.find(f=>f.bid==='kebayan'&&f.hp>0);if(K&&K.demand&&a!=='thaw'&&a!=='flee'){const sk=a==='sk1'||a==='sk2'||a==='jurus',ob=K.demand==='kneel'?a==='defend':K.demand==='strike'?(a==='attack'||sk):!sk,ki=C.foes.indexOf(K);
     if(ob){const d=Math.round(K.max*.06);K.hp=Math.max(1,K.hp-d);const hv=K.hp;q(0,()=>updFoe(ki,hv));pop('f'+ki,'−'+d,'#ffd24a',60);C.log.push(`🧓 Nenek Kebayan nods. <i>“Good child.”</i> Her power wanes (<b>−${d}</b>).`)}
-    else{K.atk0=K.atk0||K.atk;K.atk=+Math.min(K.atk0*1.8,K.atk*(K.nm?1.12:1.08)).toFixed(1);const h=Math.round(K.max*.05);K.hp=Math.min(K.max,K.hp+h);const hv=K.hp;q(0,()=>{updFoe(ki,hv);vfxAt('#f'+ki,FX.rage)});C.log.push(`🧓 You defy Nenek Kebayan! She heals <b>${h}</b> and grows stronger.`)}}}
+    else{K.atk0=K.atk0||K.atk;K.atk=+Math.min(K.atk0*1.8,K.atk*(K.nm?1.16:1.12)).toFixed(1);const h=Math.round(K.max*.05);K.hp=Math.min(K.max,K.hp+h);const hv=K.hp;q(0,()=>{updFoe(ki,hv);vfxAt('#f'+ki,FX.rage)});C.log.push(`🧓 You defy Nenek Kebayan! She heals <b>${h}</b> and grows stronger.`)}}}
   if(a==='attack'){run.mana=Math.min(s.mana,run.mana+6);const t=tgtFoe(),bf=basicFx();
     if(hasT('sweep')){let tot=0;for(const f of alive())tot+=hitFoe(f,atkNow(s),.6,{crit:1,...bf});clog(`Your urumi sweeps every foe for <b>${tot}</b>.`)}
     else if(hasT('twin')){const d1=hitFoe(t,atkNow(s),.65,{crit:1,...bf});PH+=170;const t2=tgtFoe();const d2=t2?hitFoe(t2,atkNow(s),.65,{crit:1,...bf}):0;clog(`Elbow and knee: <b>${d1}</b> + <b>${d2}</b>.`)}
@@ -2001,7 +2051,7 @@ function pAct(a){
   run.mana=Math.min(stats().mana,run.mana+Math.round((c.regen+(hasFx('regen6')?6:0)+(hasB('rai_storm')?4:0))*(cursed('drained')?.5:1)));
   C.lock=1;const T=Math.max(0,...EVQ.map(e=>e.d))+120;q(T,()=>{if(scene==='combat'&&C){C.lock=0;C.hpShow=null;C.foes.forEach(f=>delete f.justDied);render()}});
   render()}
-function endOfRound(){const s=stats();
+function endOfRound(){const s=stats();C.foes.forEach((e,i)=>{if(e.hp>0&&hasMod(e,'regen')&&e.hp<e.max){const h=Math.round(e.max*.05);e.hp=Math.min(e.max,e.hp+h);const hv=e.hp;q(PH,()=>updFoe(i,hv));pop('f'+i,'+'+h,'#4fc36b',PH)}});
   if(hasB('sri_padi')&&run.hp>0){const h=Math.round(s.hp*.03);run.hp=Math.min(s.hp,run.hp+h)}
   if(hasB('duo_sri_raijin'))C.foes.forEach((e,i)=>{if(e.hp>0){const d=Math.max(1,Math.round(e.max*.04));e.hp=Math.max(1,e.hp-d);const hv=e.hp;q(PH,()=>updFoe(i,hv))}});
   if(run.hp>0&&C.foes.some(f=>f.ab==='frost'&&f.hp>0)){C.chill=(C.chill||0)+1;if(C.chill>=4){C.chill=0;C.frozen=1;clog('<b style="color:#bfe6ff">❄️ The cold takes you — you are frozen solid!</b>');pop('p','FROZEN','#bfe6ff',PH);q(PH,()=>FX.flash('#bfe6ff',.3,400))}else clog(`<span style="color:#bfe6ff">❄️ Frost creeps up your limbs (${C.chill}/4).</span>`)}
@@ -2026,13 +2076,13 @@ function enemyTurns(defend){const s=stats();
     q(PH,()=>{const el=$(sel+' .ico');if(el&&el.animate)el.animate([{transform:'translateY(0) scale(1)'},{transform:'translateY(-12px) scale(.92)',offset:.45},{transform:'translateY(22px) scale(1.18)',offset:.78},{transform:'translateY(0) scale(1)'}],{duration:560,easing:'ease-in-out'});const it=$(sel+' .intent');if(it&&it.animate)it.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:400})});
     if(C.evade||Math.random()*100<stats().dodge){q(PH+120,()=>vfxAt('#you',FX.dodge));pop('p','Dodge!','#9cc0ff',PH+120);clog(`You slip past the ${e.n}.`);
       if(hasT('langkah'))C.fc=true;if(hasT('ombak'))run.mana=Math.min(s.mana,run.mana+6);if(hasB('mazu_light'))run.hp=Math.min(s.hp,run.hp+Math.round(s.hp*.03));
-      if(C.counter){PH+=180;const d=hitFoe(e,atkNow(s),C.counter,{crit:1,vfx:'slash'});clog(`Counter! <b>${d}</b>.`)}PH+=340;continue}
+      if(C.counter){PH+=180;const d=hitFoe(e,atkNow(s),C.counter,{crit:1,vfx:'slash'});clog(`Counter! <b>${d}</b>.`)}if(reso().thai>=4&&e.hp>0){PH+=180;const d=hitFoe(e,atkNow(s),.6,{vfx:'slash'});clog(`🐘 Muay Thai counter! <b>${d}</b>.`)}PH+=340;continue}
     if(hasT('trick')&&alive().length>1&&Math.random()<.25){const o=pick(alive().filter(f=>f!==e));PH+=120;const dd=hitFoe(o,e.atk*(IMULT[e.intent]||1),1,{magic:1,noCrit:1});
       clog(`🦌 Sang Kancil ducks — the ${e.n} hits the <b>${o.n}</b> instead${dd?` for <b>${dd}</b>`:''}!`);pop('p','Tricked!','#a0e07a',PH);PH+=380;continue}
-    const brk=e.intent==='crush'||e.intent==='longarm';let d=dmgCalc(e.atk*(IMULT[e.intent]||1)*(cursed('hunted')?1.15:1)*(C.charm?.8:1),s.def);if(defend&&!brk){if(e.intent==='heavy'){d=0;e._pr=1;e.mark=Math.max(e.mark||0,2);pop('p','PARRY!','#7cc8ff',PH+200);q(PH+150,()=>vfxAt('#you',r=>FX.shield(r)));pop('f'+ii,'EXPOSED','#ffd24a',PH+260);clog(`<b style="color:#7cc8ff">🛡️ Parry!</b> You turn the ${e.n}’s heavy blow aside — it is <b>exposed</b> (+50% damage next turn).`)}else d=Math.max(1,Math.round(d/2))}
+    const brk=e.intent==='crush'||e.intent==='longarm';let d=dmgCalc(e.atk*(IMULT[e.intent]||1)*(cursed('hunted')?1.15:1)*(C.charm?.8:1)*(hasMod(e,'berserk')&&e.hp<e.max*.5?1.35:1)*(e.ilmu?.9:1),s.def);if(defend&&!brk){if(e.intent==='heavy'){d=0;e._pr=1;e.mark=Math.max(e.mark||0,2);pop('p','PARRY!','#7cc8ff',PH+200);q(PH+150,()=>vfxAt('#you',r=>FX.shield(r)));pop('f'+ii,'EXPOSED','#ffd24a',PH+260);clog(`<b style="color:#7cc8ff">🛡️ Parry!</b> You turn the ${e.n}’s heavy blow aside — it is <b>exposed</b> (+50% damage next turn).`)}else d=Math.max(1,Math.round(d/2))}
     if(dm('glass'))d=Math.round(d*1.25);if(C.shiki){C.shiki=0;d=0;q(PH+120,()=>vfxAt('#you',r=>FX.ring(...FX.ctr(r),'#f6e6a8',10,70,420,4)));clog('A paper shikigami leaps in front of the blow and tears apart.')}
     let ab=0;if(C.shield>0&&!brk&&e.ab!=='pierce'){ab=Math.min(C.shield,d);C.shield-=ab;d-=ab}
-    {const S=RS();if(d>0){S.taken+=d;S.src[e.n]=(S.src[e.n]||0)+d;S.last={n:e.n,how:(INT[e.intent]||INT.atk)[1],d}}}
+    if(d>0&&hasMod(e,'vampiric')&&e.hp>0){const h=Math.min(Math.round(d*.3),e.max-e.hp);if(h>0){e.hp+=h;const hv=e.hp;q(PH+300,()=>updFoe(ii,hv));pop('f'+ii,'+'+h,'#ff6a8a',PH+320)}}{const S=RS();if(d>0){S.taken+=d;S.src[e.n]=(S.src[e.n]||0)+d;S.last={n:e.n,how:(INT[e.intent]||INT.atk)[1],d}}}
     if(d>0){if(e.intent==='drain'){const h=Math.min(d,e.max-e.hp);e.hp+=h;const hv=e.hp;q(PH+300,()=>updFoe(ii,hv));if(h)pop('f'+ii,'+'+h,'#ff6a8a',PH+300)}
       const om=hasR('omamori')?1:0;if(e.intent==='shriek'){C.daze=2-om;pop('p','Dazed','#ffd24a',PH+380)}if(e.intent==='dazzle'){C.blind=2-om;pop('p','Blinded','#ffe9a0',PH+380)}if(e.intent==='web'){C.web=3-om;pop('p','Webbed','#dfe8ee',PH+380)}
       if(e.intent==='steal'){const g=Math.min(run.gold,Math.max(5,Math.round(run.gold*.08)));run.gold-=g;e.loot+=g;e.fleeNext=1;pop('p','−'+g+' gold','#f2c14e',PH+380)}
@@ -2045,7 +2095,7 @@ function enemyTurns(defend){const s=stats();
     {const V={atk:'hits',heavy:'<b class="neg">smashes</b>',doom:'<b class="neg">unleashes DOOM</b> on',drain:'<b class="neg">drinks from</b>',shriek:'<b class="neg">shrieks</b> at',crush:'<b class="neg">breaks through your guard</b> and hits',longarm:'<b class="neg">reaches through your guard</b> and strikes',devour:'bites',dazzle:'<b class="neg">dazzles</b>',web:'<b class="neg">webs</b>',steal:'<b class="neg">robs</b>',fang:'<b class="neg">sinks his fangs into</b>'};if(!e._pr)clog(`${e.n} ${V[e.intent]||'hits'} you for <b class="neg">${d}</b>${ab?` (shield ${ab})`:''}.`)}
     if(hasFx('reflect')&&d>0){const r=Math.max(1,Math.round(d*.2));e.hp-=r;{const ii=C.foes.indexOf(e),hv=Math.max(0,e.hp);q(PH+200,()=>updFoe(ii,hv))}pop('f'+C.foes.indexOf(e),r,'#c9b6ff',PH+200)}
     if(defend&&hasB('mazu_wave')&&d>0&&e.hp>0){const r=Math.max(1,Math.round(d*.5));e.hp-=r;const hv=Math.max(0,e.hp);q(PH+200,()=>updFoe(ii,hv));pop('f'+ii,r,'#5ad0c8',PH+200);clog(`🌊 The wave returns <b>${r}</b>.`);if(e.hp<=0){e.justDied=1;q(PH+260,()=>{vfxAt(sel,r=>FX.dissolve(r,'#5ad0c8'));const el=$(sel);if(el)el.classList.add('dying')})}}
-    if(defend&&hasT('riposte')&&(d>0||e._pr)&&run.hp>0&&e.hp>0){PH+=220;const c=hitFoe(e,atkNow(s),e._pr?.8:.4,{vfx:'slash'});clog(`Riposte! <b>${c}</b> back.`)}
+    if(defend&&((hasT('riposte')&&(d>0||e._pr))||(e._pr&&reso().malay>=4))&&run.hp>0&&e.hp>0){PH+=220;const c=hitFoe(e,atkNow(s),e._pr?(reso().malay>=4?1:.8):.4,{vfx:'slash'});clog(`Riposte! <b>${c}</b> back.`)}
     e._pr=0;PH+=460;if(run.hp<=0)return}}
 const goldAmt=g=>Math.round(g*(1+stats().gold/100)*(dm('blood')?1.4:1));
 function newRw(title){return{title,xp:0,gold:0,keys:0,pots:0,items:[],sigil:0,msgs:[],lv:0,extra:''}}
@@ -2368,15 +2418,15 @@ function vAltar(){return`${ART.room_altar?`<div class="title-art">${ico('room_al
    return`<div class="perk"><span style="font-size:24px">🛶</span><span><div class="pn">Start at Act ${['','I','II','III','IV'][a]}</div><div class="pd">Begin at floor ${(a-1)*5+1}, level ${KIT[a].lv}, with Rare gear.</div></span>${has?'<button disabled>Owned</button>':ok?`<button data-a="buyshort" data-id="${a}" ${meta.hd<S.c?'disabled':''}>${S.c} ${HD}</button>`:`<button disabled style="font-size:11px;max-width:110px;white-space:normal">Defeat ${S.bn}</button>`}</div>`}).join('')}
   <h3>Doors of the Rift</h3>${DOORUNLOCK.map(u=>{const has=u.story?u.has():meta.doors[u.k];
    return`<div class="perk"><span style="font-size:24px">${DOOR[u.k].i}</span><span><div class="pn">${DOOR[u.k].n}</div><div class="pd">${u.d}</div></span>${has?'<button disabled>Open</button>':u.story?`<button disabled style="font-size:11px;max-width:110px;white-space:normal">${u.hint}</button>`:`<button data-a="unlockdoor" data-id="${u.k}" ${meta.hd<u.c?'disabled':''}>${u.c} ${HD}</button>`}</div>`}).join('')}
-  <h3>Permanent perks</h3>
-  ${PERKS.map(p=>{const l=meta.perks[p.k],cost=pcost(p,l);return`<div class="perk"><span><div class="pn">${p.n}</div><div class="pd">${p.d} per rank</div><div class="pips">${'●'.repeat(l)}${'○'.repeat(p.max-l)}</div></span>
+  <h3>📜 Ilmu</h3><div class="perk"><span style="font-size:24px">📜</span><span><div class="pn">Strength now comes from knowledge</div><div class="pd">Slay a creature ${ILMU_T[0]}, ${ILMU_T[1]} and ${ILMU_T[2]} times to learn it: +10% damage against it and −10% from it, then its trick stops working, then you know its taboo and it loses its first turn. Track progress in the Codex.</div></span></div>${meta.ilmuRefAmt?`<p class="sub2" style="color:#9fd8ff">Your old strength perks were returned: +${meta.ilmuRefAmt} ${HD}.</p>`:''}<h3>Permanent perks</h3>
+  ${PERKS.filter(p=>p.max>0).map(p=>{const l=meta.perks[p.k],cost=pcost(p,l);return`<div class="perk"><span><div class="pn">${p.n}</div><div class="pd">${p.d} per rank</div><div class="pips">${'●'.repeat(l)}${'○'.repeat(p.max-l)}</div></span>
    ${l>=p.max?'<button disabled>Max</button>':`<button data-a="perk" data-id="${p.k}" ${meta.hd<cost?'disabled':''}>${cost} ${HD}</button>`}</div>`}).join('')}
   <div class="stack" style="margin-top:12px"><button class="btn" data-a="menu">← Back</button></div>`}
 let CTAB='pages';
 function vBeast(){const seen=BEAST.filter(b=>meta.seenMon[b.k]).length;
   return`<p>${seen}/${BEAST.length} creatures recorded. Meet them in the rift to fill these pages.</p>${BEAST.map(b=>{const m=meta.seenMon[b.k];
     if(!m)return`<div class="beast locked">${ico(b.g,'b-ico sil')}<div><div class="pn">???</div><div class="pd">${b.a>=0?STORY.acts[b.a].n:'A rare encounter'}</div></div></div>`;
-    return`<div class="beast">${ico(b.g,'b-ico')}<div><div class="pn">${b.k}${b.boss?' <span class="tag" style="background:#ff3d5a33;color:#ff8a9a">BOSS</span>':''}</div>${b.ab&&AB[b.ab]?`<div class="abt">${AB[b.ab].t} — ${b.k.split(' ')[0]} ${AB[b.ab].d}</div>`:''}<div class="pd" style="margin-top:4px;line-height:1.45">${b.t}</div><div class="sub2">Met ${m} · Slain ${meta.killMon[b.k]||0}</div>${b.boss&&b.g!=='bersiong'?(()=>{const w=meta.bossWins[b.g]||0;return`<div class="sub2" style="color:${w>=3?'#ff5a7a':'var(--dim)'}">${w>=3?'☠ Nightmare form awakened':`Beat it ${3-w} more time${3-w>1?'s':''} to awaken its Nightmare form`}</div>`})():''}</div></div>`}).join('')}`}
+    return`<div class="beast">${ico(b.g,'b-ico')}<div><div class="pn">${b.k}${b.boss?' <span class="tag" style="background:#ff3d5a33;color:#ff8a9a">BOSS</span>':''}</div>${b.ab&&AB[b.ab]?`<div class="abt">${AB[b.ab].t} — ${b.k.split(' ')[0]} ${AB[b.ab].d}</div>`:''}<div class="pd" style="margin-top:4px;line-height:1.45">${b.t}</div><div class="sub2">Met ${m} · Slain ${meta.killMon[b.k]||0}${b.boss?'':(()=>{const r=ilmuR(b.k),k=ilmuK(b.k);return` · <span style="color:#c9a8ff">📜 ${r?ILMU_N[r]:'Ilmu'} ${r}/3${r<3?` (next at ${ILMU_T[r]})`:''}</span>`})()}</div>${b.boss&&b.g!=='bersiong'?(()=>{const w=meta.bossWins[b.g]||0;return`<div class="sub2" style="color:${w>=3?'#ff5a7a':'var(--dim)'}">${w>=3?'☠ Nightmare form awakened':`Beat it ${3-w} more time${3-w>1?'s':''} to awaken its Nightmare form`}</div>`})():''}</div></div>`}).join('')}`}
 function vCodex(){const tb=`<h2>📜 Tok Guru’s Hikayat</h2><div class="tabs"><button data-a="codextab" data-id="pages" class="${CTAB==='pages'?'on':''}">Pages ${meta.pages.length}/20</button><button data-a="codextab" data-id="beast" class="${CTAB==='beast'?'on':''}">Bestiary</button></div>`;
   if(CTAB==='beast')return tb+vBeast()+'<div class="stack" style="margin-top:12px"><button class="btn" data-a="menu">← Back</button></div>';
   return tb+`<p>${meta.pages.length}/20 pages recovered. Find them on first arriving in each act, by sparing bosses, and in the rift’s strange corners.</p>
@@ -2431,13 +2481,13 @@ function vCombat(){const s=stats(),c=H(),multi=C.foes.length>1,t=tgtFoe()||C.foe
   const buffs=[C.shield>0?`🛡️ ${C.shield}`:'',C.rage>0?`📣 ${C.rage}t`:'',C.daze>0?'<span class="neg">😵 Dazed</span>':'',C.blind>0?'<span class="neg">✨ Blinded</span>':'',C.web>0?'<span class="neg">🕸 Webbed</span>':'',C.weak>0?'<span class="neg">🦁 Weakened</span>':'',C.dot?`<span class="neg">${C.dot.src==='Poison'?'🐍':'🩸'} ${C.dot.src} ${C.dot.dmg}×${C.dot.t}</span>`:'',C.hpCut?`<span style="color:#c07cff">🦷 −${C.hpCut} max HP</span>`:'',C.chill?`<span style="color:#bfe6ff">❄️ Chill ${C.chill}/4</span>`:'',C.frozen?'<span style="color:#bfe6ff">🧊 FROZEN</span>':''].filter(Boolean).join(' · ');
   const foes=C.foes.map((e,i)=>{const dead=e.hp<=0&&!e.justDied,badge=e.ghost?'<span class="tag" style="background:#9fd8ff22;color:#9fd8ff">YOU</span>':e.nm?'<span class="tag" style="background:#7a0a2a66;color:#ff5a7a">NIGHTMARE</span>':e.kind==='elite'?'<span class="tag" style="background:#b36cf033;color:#d8a8ff">ELITE</span>':(e.kind==='boss'||e.kind==='final')?`<span class="tag" style="background:#ff3d5a33;color:#ff8a9a">${e.kind==='final'?'FINAL':'BOSS'}</span>`:'';
     return`<div class="foe ${multi&&e===t?'sel':''} ${dead?'dead':''} ${e.phased?'phased':''} ${e.ghost?'ghostfoe':''} ${e.nm?'nmare':''}" id="f${i}" ${dead?'':multi&&e!==t?`data-a="tgt" data-id="${i}"`:`data-a="finfo" data-id="${i}"`}>${multi&&e===t?'<div class="tg">🎯</div>':''}${dead?'':`<button class="finfo" data-a="finfo" data-id="${i}" aria-label="Details">i</button>`}
-     ${ico(e.g,big?'boss-ico':multi?'foe-ico sm':'foe-ico')}<div class="ename">${e.n}${badge}</div>${e.ab&&AB[e.ab]?`<div class="abt">${AB[e.ab].t}</div>`:''}${bar('ebar',Math.max(0,e.disp??e.hp),e.max,`${Math.max(0,Math.round(e.disp??e.hp))}/${e.max}`,Math.max(0,e.disp??e.hp))}
+     ${ico(e.g,big?'boss-ico':multi?'foe-ico sm':'foe-ico')}<div class="ename">${e.n}${badge}${e.ilmu?`<span class="tag ilmu">📜${['','I','II','III'][e.ilmu]}</span>`:''}</div>${e.ab&&AB[e.ab]?`<div class="abt">${AB[e.ab].t}</div>`:''}${e.mods&&e.mods.length?`<div class="abt mods">${e.mods.map(m=>MODS[m].i+' '+MODS[m].n).join(' · ')}</div>`:''}${bar('ebar',Math.max(0,e.disp??e.hp),e.max,`${Math.max(0,Math.round(e.disp??e.hp))}/${e.max}`,Math.max(0,e.disp??e.hp))}
      <div>${dead?'<span class="intent">☠️</span>':intentHtml(e)}${e.mark>0?' <span class="intent" style="color:#ffd24a">👁 '+(e.mark-1)+'</span>':''}</div>${e.demand&&!dead?`<div class="demand">🧓 ${DEMN[e.demand]}</div>`:''}</div>`}).join('');
   const enter=C.fresh;C.fresh=0;
   return`<div class="foes ${C.foes.length>2?'three':multi?'two':''} ${enter?'enter':''}">${foes}</div><div class="hint">${multi?'Tap a foe to target it · tap again for details':'Tap the foe for details'}</div>
    ${run.ally&&ALLY[run.ally.id]?`<div class="you ally" id="ally">${ico(ALLY[run.ally.id].g,'you-ico')}<span style="flex:1;font-size:13px"><b>${ALLY[run.ally.id].n}</b> <span style="color:var(--dim)">· fights beside you · ${run.ally.left+1} room${run.ally.left?'s':''} left</span></span></div>`:''}
    <div class="you" id="you" data-a="hero">${ico(run.cls,'you-ico')}<span style="flex:1"><b>${c.n}</b> <span style="color:var(--dim);font-size:12.5px">· ATK ${Math.round(atkNow(s))} · DEF ${s.def}${s.dodge?` · Dodge ${s.dodge}%`:''}</span>${buffs?`<div style="font-size:12.5px;color:#9cc0ff;margin-top:2px">${buffs}</div>`:''}</span></div>
-   <div class="clog">${C.log.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>
+   <div class="clog">${C.log.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${C.easy?`<button class="autob ${C.auto?'on':''}" data-a="auto">${C.auto?'⏸ Auto-fighting · tap any action to take over':'⏩ Auto-fight (Easy)'}</button>`:''}
    ${C.frozen?`<div class="acts"><button class="sk frz" data-a="act" data-id="thaw">❄️ Frozen solid<small>Struggle free — you lose this turn</small></button></div>`:''}
    <div class="acts ${C.lock?'busy':''} ${jurusOf()?'j3':''} ${canFlee?'':'nf'}" ${C.frozen?'style="display:none"':''}>${skBtn('weapon','sk1')}${skBtn('mustika','sk2')}${jurusOf()?`<button class="sk jur" data-a="act" data-id="jurus" ${C.jurus||C.daze>0?'disabled':''}>⚡ ${jurusOf().n}<small>${C.jurus?'Used this fight':'Jurus · free · once per fight'}</small></button>`:''}
     <button class="b" data-a="act" data-id="attack"><span class="e">🗡️</span>Attack<small>+6 MP · ~${avgDmg(atkNow(s),t.def)}</small></button>
@@ -2502,7 +2552,7 @@ const findItem=id=>{id=+id;return run.inv.find(i=>i.id===id)||Object.values(run.
 function card(it){const r=RAR[it.ri],sk=skillOf(it),m=it.myth&&MYTH.find(x=>x.id===it.myth),ik=itemIcon(it);
   return`<div class="card ${it.ri>=4?'glow':''}" style="border-color:${r.hex};--gc:${r.hex}"><div class="iname" style="color:${r.hex}">${ik?ico(ik,'it-ico'):SLOTS[it.slot].icon} ${it.name}${it.tp?` <b style="color:#ff9a2e">+${it.tp}</b>`:''}</div>
   <div class="sub">${r.n} ${it.c&&CUL[it.c]?CUL[it.c]+' ':''}${SLOTS[it.slot].l} · item level ${it.lvl}</div>${it.lore?`<div class="lore">“${it.lore}”</div>`:''}
-  ${sk?`<div class="sl skl">✨ Skill: ${skillTxt(sk)}</div>`:''}${m?`<div class="sl skl" style="color:#ff8a9a">⚜️ ${m.fxd}</div>`:''}
+  ${sk?`<div class="sl skl">✨ Skill: ${skillTxt(sk)}</div>`:''}${it.c&&RESO[it.c]&&!it.myth?`<div class="sl reso">${RESO[it.c].i} <b>${CUL[it.c]} resonance</b>${run?` · ${reso()[it.c]} worn`:''}<br><span>2: ${RESO[it.c].two} · 4: ${RESO[it.c].four}</span></div>`:''}${m?`<div class="sl skl" style="color:#ff8a9a">⚜️ ${m.fxd}</div>`:''}
   ${Object.keys(AFF).filter(k=>it.st[k]).map(k=>`<div class="sl">+${it.st[k]} ${AFF[k].l}</div>`).join('')}</div>`}
 function diffHtml(it){if(!run.slots.includes(it.slot))return`<div class="diff neg">🔒 Your ${SLOTS[it.slot].l} slot is locked. Use a Slot Sigil.</div>`;
   const cur=run.eq[it.slot];if(cur===it)return'';if(!cur)return`<div class="diff pos">Empty slot — pure upgrade.</div>`;
@@ -2523,7 +2573,7 @@ function heroSheet(){const h=H(),s=stats(),inC=scene==='combat'&&C,r=HR(h);
    ${bar('hpb',run.hp,s.hp,`${run.hp} / ${s.hp} HP`)}${bar('mpb',run.mana,s.mana,`${run.mana} / ${s.mana} MP`)}${bar('xpb',run.xp,xpNeed())}<div class="sub2" style="text-align:right">${run.xp} / ${xpNeed()} XP</div>
    <div class="statgrid" style="margin-top:8px">${rows.map(([k,v])=>`<div><b>${v}</b>${k}</div>`).join('')}</div>
    ${st.length?`<h3>Right now</h3>${st.map(x=>`<div class="sl">${x}</div>`).join('')}`:''}
-   <h3>Skills</h3>${sk.map(k=>`<div class="sl skl">✨ ${skillTxt(k)}</div>`).join('')||'<p>No skills equipped.</p>'}${fx.map(m=>`<div class="sl skl" style="color:#ff8a9a">⚜️ ${m.name}: ${m.fxd}</div>`).join('')}
+   ${(()=>{const Rz=reso(),ks=Object.keys(RESO).filter(k=>Rz[k]);return ks.length?`<h3>Resonance</h3>${ks.map(k=>`<div class="sl reso">${RESO[k].i} <b>${CUL[k]} ×${Rz[k]}</b><br><span class="${Rz[k]>=2?'pos':''}">2: ${RESO[k].two}</span> · <span class="${Rz[k]>=4?'pos':''}">4: ${RESO[k].four}</span></div>`).join('')}`:''})()}<h3>Skills</h3>${sk.map(k=>`<div class="sl skl">✨ ${skillTxt(k)}</div>`).join('')||'<p>No skills equipped.</p>'}${fx.map(m=>`<div class="sl skl" style="color:#ff8a9a">⚜️ ${m.name}: ${m.fxd}</div>`).join('')}
    ${(run.relics||[]).length?`<h3>Pusaka (${run.relics.length}/3)</h3>${run.relics.map(id=>PUSAKA.find(r=>r.id===id)).filter(Boolean).map(r=>`<div class="sl skl" style="color:#f2c14e">${ART['pusaka_'+r.id]?ico('pusaka_'+r.id,'it-ico'):r.i} <b>${r.n}</b> — ${r.d}</div>`).join('')}`:''}
    ${run.line?`<h3>Path</h3><div class="sl">${run.path.map(k=>HEROES[k]?HEROES[k].n:'').join(' → ')}${run.unbound?' (unbound)':''}<span style="color:var(--dim)">${evoNext()}</span></div>`:''}
    ${jurusOf()?`<div class="sl skl" style="color:#ffd24a">⚡ Jurus · <b>${jurusOf().n}</b> — ${jurusOf().d} <span style="color:var(--dim)">(free, once per fight)</span></div>`:''}
@@ -2588,12 +2638,13 @@ const A={
    <p>Bosses drop Legendary (20%) or <span style="color:#ff3d5a">Mythic</span> (10%) treasures. Spare or destroy them — it matters at the end.</p>
    <p>🍀 <b>Tuah</b> (luck) comes from gear and the Bertuah perk. Each point gives a 1% chance to upgrade a Common drop, +1% flee chance, and a 1.5% chance once per floor to survive a killing blow at 1 HP.</p>
    <p>🛡️ <b>Parry:</b> Defend against a 🔺 Heavy and you take no damage — the foe is exposed (+50% damage next turn). Attacking also restores 6 MP.</p>
+   <p>📜 <b>Ilmu:</b> the more of a creature you slay, the more you know it — +10% damage dealt and −10% taken, then its trick fails, then it loses its first turn. ⏩ Fights labelled Easy can be auto-fought. Gear of one culture <b>resonates</b>: 2 or 4 pieces grant bonuses.</p>
    <p>You will die, a lot. Each death leaves ${HD} hitodama for the Altar of Return. Collect Tok Guru’s 20 Hikayat pages to unlock the true ending.</p><div class="btns"><button data-a="close">Got it</button></div>`),
   unlockdoor:id=>{const u=DOORUNLOCK.find(x=>x.k===id);if(u&&!u.story&&!meta.doors[id]&&meta.hd>=u.c){meta.hd-=u.c;meta.doors[id]=1;persist();render()}},
   perk:id=>{const p=PERKS.find(x=>x.k===id),l=meta.perks[id],cost=pcost(p,l);if(l<p.max&&meta.hd>=cost){meta.hd-=cost;meta.perks[id]++;persist();render()}},
   door:i=>{if(A._busy)return;const el=document.querySelector(`.door[data-id="${i}"]`);if(FX.FAST||!el)return chooseDoor(+i);A._busy=1;
     document.querySelectorAll('.door').forEach(d=>d.classList.add(d===el?'picked':'faded'));const r=el.getBoundingClientRect();FX.ring(r.left+40,r.top+r.height/2,getComputedStyle(el).getPropertyValue('--dc').trim()||'#ffffff',8,90,500,4);
-    SND.play('door');setTimeout(()=>{A._busy=0;chooseDoor(+i)},520)},act:a=>pAct(a),tgt:i=>{if(C.foes[+i]&&C.foes[+i].hp>0){C.tgt=+i;render()}},
+    SND.play('door');setTimeout(()=>{A._busy=0;chooseDoor(+i)},520)},act:a=>{if(C&&C.auto){C.auto=0}pAct(a)},auto:()=>{if(!C||!C.easy)return;C.auto=C.auto?0:1;render();if(C.auto)autoTick()},tgt:i=>{if(C.foes[+i]&&C.foes[+i].hp>0){C.tgt=+i;render()}},
   spare:()=>bossFate(true),destroy:()=>bossFate(false),rwnext:()=>afterReward(),evc:i=>evChoose(+i),evnext:()=>advance(),
   ending:k=>chooseEnding(k),leaveshop:()=>{SHOP=null;advance()},
   buy:k=>{if(SHOP.potN==null){SHOP.potN=3;SHOP.keyN=2;SHOP.sigN=1}if(k==='pot'&&SHOP.potN>0&&run.gold>=SHOP.pot){run.gold-=SHOP.pot;run.potions++;SHOP.potN--}if(k==='key'&&SHOP.keyN>0&&run.gold>=SHOP.key){run.gold-=SHOP.key;run.keys++;SHOP.keyN--}
